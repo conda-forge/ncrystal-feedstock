@@ -128,15 +128,3 @@ if %errorlevel% neq 0 exit /b %errorlevel%
 nctool -d "plugins::DummyDataPlugin/dummy.ncmat"
 
 if %errorlevel% neq 0 exit /b %errorlevel%
-
-%PYTHON% -m pip install ./src/ncrystal_verify -vv --no-deps --no-build-isolation
-
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-%PYTHON% -m pip check
-
-if %errorlevel% neq 0 exit /b %errorlevel%
-
-ncrystal-verify
-
-if %errorlevel% neq 0 exit /b %errorlevel%

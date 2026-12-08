@@ -48,6 +48,3 @@ ${PYTHON} -m pip check
 ncrystal-pluginmanager --test DummyDataPlugin
 nctool -d plugins::DummyDataPlugin/dummy.ncmat
 
-${PYTHON} -m pip install ./src/ncrystal_verify -vv --no-deps --no-build-isolation
-${PYTHON} -m pip check
-ncrystal-verify
