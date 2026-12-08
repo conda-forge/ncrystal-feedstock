@@ -16,7 +16,7 @@ cmake ^
     -B %BLDDIR% ^
     -S %CD%\src\ncrystal_core ^
     %CMAKE_ARGS% ^
-    -DCMAKE_INSTALL_PREFIX=%PREFIX% ^
+    -DCMAKE_INSTALL_PREFIX=%LIBRARY_PREFIX% ^
     -DCMAKE_INSTALL_LIBDIR=lib ^
     -DCMAKE_BUILD_TYPE=Release ^
     -DNCRYSTAL_ENABLE_DATA=EMBED ^
