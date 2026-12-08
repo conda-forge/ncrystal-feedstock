@@ -4,11 +4,11 @@
 
 set -eux
 
-${PYTHON} -m pip list
-${PYTHON} -m pip check
-${PYTHON} -m pip show ncrystal-python
-${PYTHON} -m pip show ncrystal-core
-${PYTHON} -m pip show ncrystal
+python -m pip list
+python -m pip check
+python -m pip show ncrystal-python
+python -m pip show ncrystal-core
+python -m pip show ncrystal
 
 ncrystal-config --help
 ncrystal-config -s
@@ -20,8 +20,8 @@ test -f "$(ncrystal-config --show includedir)/NCrystal/NCrystal.hh"
 test -f "$(ncrystal-config --show includedir)/NCrystal/ncrystal.h"
 test -f "$(ncrystal-config --show includedir)/NCrystal/ncapi.h"
 
-${PYTHON} -c 'import NCrystal; NCrystal.test()'
-${PYTHON} -m "NCrystal.test" cmdline
+python -c 'import NCrystal; NCrystal.test()'
+python -m "NCrystal.test" cmdline
 nctool --help
 ncrystal_atomdb --help
 ncrystal_browse --help
@@ -35,16 +35,16 @@ ncrystal_vdos2ncmat --help
 nctool --test
 cmake --find-package -DNAME=NCrystal -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
 
-${PYTHON} -m pip install ./src/ncrystal_pypluginmgr -vv --no-deps --no-build-isolation
-${PYTHON} -m pip check
+python -m pip install ./src/ncrystal_pypluginmgr -vv --no-deps --no-build-isolation
+python -m pip check
 
-${PYTHON} -m pip install ./src/examples/plugin -vv --no-deps --no-build-isolation
-${PYTHON} -m pip check
+python -m pip install ./src/examples/plugin -vv --no-deps --no-build-isolation
+python -m pip check
 ncrystal-pluginmanager --test DummyPlugin
 nctool -d plugins::DummyPlugin/somefile.ncmat
 
-${PYTHON} -m pip install ./src/examples/plugin_dataonly -vv --no-deps --no-build-isolation
-${PYTHON} -m pip check
+python -m pip install ./src/examples/plugin_dataonly -vv --no-deps --no-build-isolation
+python -m pip check
 ncrystal-pluginmanager --test DummyDataPlugin
 nctool -d plugins::DummyDataPlugin/dummy.ncmat
 

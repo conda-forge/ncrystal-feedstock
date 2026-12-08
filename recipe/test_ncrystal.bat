@@ -3,23 +3,23 @@
 setlocal enableextensions
 if errorlevel 1 echo Unable to enable extensions
 
-%PYTHON% -m pip list
+python -m pip list
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip check
+python -m pip check
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip show ncrystal-python
+python -m pip show ncrystal-python
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip show ncrystal-core
+python -m pip show ncrystal-core
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip show ncrystal
+python -m pip show ncrystal
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
@@ -33,11 +33,11 @@ ncrystal-config -s
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -c "import NCrystal; NCrystal.test()"
+python -c "import NCrystal; NCrystal.test()"
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m "NCrystal.test" cmdline
+python -m "NCrystal.test" cmdline
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
@@ -89,19 +89,19 @@ cmake --find-package -DNAME=NCrystal -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXI
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip install ./src/ncrystal_pypluginmgr -vv --no-deps --no-build-isolation
+python -m pip install ./src/ncrystal_pypluginmgr -vv --no-deps --no-build-isolation
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip check
+python -m pip check
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip install ./src/examples/plugin -vv --no-deps --no-build-isolation
+python -m pip install ./src/examples/plugin -vv --no-deps --no-build-isolation
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip check
+python -m pip check
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
@@ -113,11 +113,11 @@ nctool -d "plugins::DummyPlugin/somefile.ncmat"
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip install ./src/examples/plugin_dataonly -vv --no-deps --no-build-isolation
+python -m pip install ./src/examples/plugin_dataonly -vv --no-deps --no-build-isolation
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-%PYTHON% -m pip check
+python -m pip check
 
 if %errorlevel% neq 0 exit /b %errorlevel%
 
