@@ -1,0 +1,195 @@
+From ff336b8d0f9606907f4a1ae5c3b1130f206220ac Mon Sep 17 00:00:00 2001
+From: Thomas Kittelmann <thomas.kittelmann@ess.eu>
+Date: Tue, 8 Dec 2026 15:14:30 +0000
+Subject: [PATCH] ncrystal-verify: new cmakecfg test needing only cmake,
+ compilers as a separate dependency, and no compilers needed for building it
+
+The new cmakecfg test checks that CMake finds NCrystal (find_package, the
+NCrystal::NCrystal target, and its library file) in a project without
+languages, so it needs no compilers. The existing cmake test, which compiles
+and runs a downstream application, now needs "cmake compilers": cmake is
+just a working cmake command, and compilers are C and C++ compilers usable
+via CMake (the previous check of cmake). Both can be skipped with -m.
+
+The CMake project building the ncrystal-verify package declares LANGUAGES
+NONE, since it only runs generate.py, so building the package no longer needs
+C and C++ compilers.
+
+Assisted-by: claude-code:claude-opus-5.5
+---
+ ncrystal_verify/CMakeLists.txt            |  3 +-
+ ncrystal_verify/cli.py                    | 27 ++++++--
+ ncrystal_verify/extra/scripts/cmake.py    |  2 +-
+ ncrystal_verify/extra/scripts/cmakecfg.py | 84 +++++++++++++++++++++++
+ 4 files changed, 108 insertions(+), 8 deletions(-)
+ create mode 100755 ncrystal_verify/extra/scripts/cmakecfg.py
+
+diff --git a/ncrystal_verify/CMakeLists.txt b/ncrystal_verify/CMakeLists.txt
+index 10262d761..f89fe0c0a 100644
+--- a/ncrystal_verify/CMakeLists.txt
++++ b/ncrystal_verify/CMakeLists.txt
+@@ -25,7 +25,8 @@ if ( NOT SKBUILD_PROJECT_NAME )
+   message( FATAL_ERROR "This CMakeLists.txt is only for scikit-build-core" )
+ endif()
+ 
+-project( "${SKBUILD_PROJECT_NAME}" VERSION "${SKBUILD_PROJECT_VERSION}" )
++project( "${SKBUILD_PROJECT_NAME}" VERSION "${SKBUILD_PROJECT_VERSION}"
++         LANGUAGES NONE )
+ 
+ set ( ncrystal_skbld_autogendir "${PROJECT_SOURCE_DIR}/skbld_autogen" )
+ 
+diff --git a/ncrystal_verify/cli.py b/ncrystal_verify/cli.py
+index 4a1b4eb38..62f69729b 100644
+--- a/ncrystal_verify/cli.py
++++ b/ncrystal_verify/cli.py
+@@ -133,6 +133,17 @@ def extract_needs_statement( pyfile ):
+                 return set(line[len('# NEEDS: '):].split())
+     return None
+ 
++def cmake_works(verbose):
++    #Return true if a working cmake command is available.
++    import shutil
++    import subprocess
++    cmake_cmd = shutil.which('cmake')
++    if not cmake_cmd:
++        return False
++    rv = subprocess.run([cmake_cmd,'--version'],
++                        capture_output=not verbose,check=False)
++    return rv.returncode == 0
++
+ def try_cfg_with_cmake_project(verbose):
+     #Return true if able to use CMake with C and CXX compilers.
+     import os
+@@ -218,16 +229,20 @@ def prepare_needs( scripts, verbose, pycmd ):
+         if needs:
+             script2dep[name] = needs
+             alldeps.update( needs )
+-    res = check_deps_with_pycmd( alldeps - {'cmake'}, pycmd )
++    nonpy = {'cmake','compilers'}
++    res = check_deps_with_pycmd( alldeps - nonpy, pycmd )
+     absent = set()
+     for dep in sorted(alldeps):
+-        deppretty = 'cmake (with compilers)' if dep=='cmake' else dep
++        deppretty = ( 'C and C++ compilers (used via CMake)' if dep=='compilers'
++                      else dep )
+         print(f"Checking for presence of {deppretty}...",end='',flush=True)
+-        if dep == 'cmake':
+-            #special, must try to tiny cmake project with C and C++ (not for
+-            #Emscripten, where the tests do not use the native compilers):
++        if dep in nonpy:
++            #special, not Python packages (and not for Emscripten, where the
++            #tests do not use native tools). For compilers, must try a tiny
++            #cmake project with C and C++:
+             ok = ( res['platform'] != 'emscripten'
+-                   and try_cfg_with_cmake_project(verbose) )
++                   and ( cmake_works(verbose) if dep=='cmake'
++                         else try_cfg_with_cmake_project(verbose) ) )
+             note = ''
+         else:
+             ok, note = res['deps'][dep]
+diff --git a/ncrystal_verify/extra/scripts/cmake.py b/ncrystal_verify/extra/scripts/cmake.py
+index 3d6058230..e5607a6ae 100755
+--- a/ncrystal_verify/extra/scripts/cmake.py
++++ b/ncrystal_verify/extra/scripts/cmake.py
+@@ -20,7 +20,7 @@
+ ##                                                                            ##
+ ################################################################################
+ 
+-# NEEDS: cmake
++# NEEDS: cmake compilers
+ 
+ def get_downstream_project_files():
+     from NCTestUtils.dirs import test_data_dir as td
+diff --git a/ncrystal_verify/extra/scripts/cmakecfg.py b/ncrystal_verify/extra/scripts/cmakecfg.py
+new file mode 100755
+index 000000000..8a4c19d2a
+--- /dev/null
++++ b/ncrystal_verify/extra/scripts/cmakecfg.py
+@@ -0,0 +1,84 @@
++#!/usr/bin/env python3
++
++################################################################################
++##                                                                            ##
++##  This file is part of NCrystal (see https://mctools.github.io/ncrystal/)   ##
++##                                                                            ##
++##  Copyright 2015-2026 NCrystal developers                                   ##
++##                                                                            ##
++##  Licensed under the Apache License, Version 2.0 (the "License");           ##
++##  you may not use this file except in compliance with the License.          ##
++##  You may obtain a copy of the License at                                   ##
++##                                                                            ##
++##      http://www.apache.org/licenses/LICENSE-2.0                            ##
++##                                                                            ##
++##  Unless required by applicable law or agreed to in writing, software       ##
++##  distributed under the License is distributed on an "AS IS" BASIS,         ##
++##  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.  ##
++##  See the License for the specific language governing permissions and       ##
++##  limitations under the License.                                            ##
++##                                                                            ##
++################################################################################
++
++
++# NEEDS: cmake
++
++# Checks that CMake finds NCrystal (with find_package), without compiling
++# anything (so no compilers are needed). The cmake test additionally compiles
++# and runs a downstream application.
++
++_cmakelists = """cmake_minimum_required(VERSION 3.16...3.31)
++project( CheckNCrystalCMakeCfg LANGUAGES NONE )
++find_package( NCrystal @NCVERSION@ EXACT QUIET )
++if ( NOT NCrystal_FOUND )
++  execute_process(
++    COMMAND ncrystal-config --show cmakedir
++    OUTPUT_VARIABLE "NCrystal_DIR" OUTPUT_STRIP_TRAILING_WHITESPACE
++  )
++  find_package( NCrystal @NCVERSION@ EXACT REQUIRED )
++endif()
++if ( NOT TARGET NCrystal::NCrystal )
++  message( FATAL_ERROR "No NCrystal::NCrystal target" )
++endif()
++get_target_property( cfgs NCrystal::NCrystal IMPORTED_CONFIGURATIONS )
++set( libfile "" )
++foreach( cfg ${cfgs} )
++  get_target_property( libfile NCrystal::NCrystal "IMPORTED_LOCATION_${cfg}" )
++  if ( libfile )
++    break()
++  endif()
++endforeach()
++if ( NOT libfile OR NOT EXISTS "${libfile}" )
++  message( FATAL_ERROR "NCrystal library not found: \\"${libfile}\\"" )
++endif()
++message( STATUS "Found NCrystal ${NCrystal_VERSION} with library ${libfile}" )
++"""
++
++def main():
++    import os
++    import pathlib
++    import shlex
++    import shutil
++    import subprocess
++
++    import NCrystal
++    from NCTestUtils.common import work_in_tmpdir
++
++    print('starting check that CMake finds NCrystal')
++    cmakecmd = shutil.which('cmake')
++    if not cmakecmd:
++        raise RuntimeError('cmake command not found')
++    with work_in_tmpdir():
++        td = pathlib.Path('.').absolute()
++        srcdir = td / 'src'
++        srcdir.mkdir()
++        srcdir.joinpath('CMakeLists.txt').write_text(
++            _cmakelists.replace('@NCVERSION@',NCrystal.__version__) )
++        cmd = ( [cmakecmd]
++                + shlex.split(os.environ.get('CMAKE_ARGS',''))
++                + ['-B', str(td / 'bld'),'-S',str(srcdir)] )
++        subprocess.run( cmd, check=True )
++    print('check that CMake finds NCrystal done')
++
++if __name__ == '__main__':
++    main()
+-- 
+2.53.0
+

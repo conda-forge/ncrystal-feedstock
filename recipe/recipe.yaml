@@ -1,0 +1,308 @@
+schema_version: 1
+
+context:
+  version: "4.4.7"
+
+recipe:
+  name: ncrystal-suite
+  version: ${{ version }}
+
+source:
+  #TEMPORARY: the branch which will become NCrystal 5.0.0, until it is released
+  #(then: url of the release tarball and its sha256):
+  git: https://github.com/tkittel/ncrystal.git
+  branch: tk_volatile
+  target_directory: src
+  patches:
+    #Proposed NCrystal changes, one patch per commit (remove each when it is in
+    #the NCrystal source):
+    - 0001-ncrystal-verify-cmakecfg.patch
+
+build:
+  number: 0
+
+outputs:
+  - package:
+      name: ncrystal-lib
+    build:
+      script: build_core
+    requirements:
+      build:
+        - cmake >=3.25
+        - if: win
+          then: ninja
+          else: make
+        - ${{ compiler('cxx') }}
+        - ${{ compiler('c') }}
+        - ${{ stdlib('c') }}
+        # (python only runs a script converting the data library to C++ code)
+        - python ${{ python_min }}.*
+      run_exports:
+        # The shared library has a versioned SONAME (libNCrystal.so.<major>),
+        # so packages linking to it need the same major version at runtime:
+        - ${{ pin_subpackage('ncrystal-lib', upper_bound='x') }}
+    tests:
+      - package_contents:
+          include:
+            - NCrystal/NCrystal.hh
+            - NCrystal/ncrystal.h
+            - NCrystal/ncapi.h
+          lib:
+            - NCrystal
+          bin:
+            - ncrystal-config
+      - script:
+          file: test_core
+        requirements:
+          build:
+            - cmake >=3.25
+            - if: not win
+              then: make
+            - ${{ compiler('cxx') }}
+            - ${{ stdlib('c') }}
+        files:
+          source:
+            - src/examples/downstream_cmake/
+
+  - package:
+      name: ncrystal-core
+    build:
+      noarch: python
+      script: python -m pip install "./src/ncrystal_core/empty_pypkg" -vv --no-deps --no-build-isolation
+    requirements:
+      build:
+        # (when cross-compiling, e.g. osx-arm64 on osx-64, the python of the
+        # host environment can not run)
+        - if: build_platform != target_platform
+          then:
+            - python ${{ python_min }}.*
+            - cross-python_${{ target_platform }}
+      host:
+        - python ${{ python_min }}.*
+        - pip
+        - setuptools >=77.0
+      run:
+        - python >=${{ python_min }}
+        # A version pin, not pin_subpackage(..., exact=True): this noarch
+        # package is one file for all platforms, while ncrystal-lib has a
+        # different build (string) on each platform, so an exact pin would
+        # only be installable on one platform.
+        - ncrystal-lib =${{ version }}
+    tests:
+      - script:
+          - pip check
+          - pip show ncrystal-core
+        requirements:
+          run:
+            - python ${{ python_min }}.*
+            - pip
+
+  - package:
+      name: ncrystal-python
+    build:
+      noarch: python
+      script: python -m pip install "./src/ncrystal_python" -vv --no-deps --no-build-isolation
+      python:
+        entry_points:
+          - ncrystal = NCrystal._clientry:main
+          - nctool = NCrystal._cli_nctool:main
+          - ncrystal_atomdb = NCrystal._cli_atomdb:main
+          - ncrystal_browse = NCrystal._cli_browse:main
+          - ncrystal_cif2ncmat = NCrystal._cli_cif2ncmat:main
+          - ncrystal_endf2ncmat = NCrystal._cli_endf2ncmat:main
+          - ncrystal_hfg2ncmat = NCrystal._cli_hfg2ncmat:main
+          - ncrystal_mcstasunion = NCrystal._cli_mcstasunion:main
+          - ncrystal_minimc = NCrystal._cli_minimc:main
+          - ncrystal_ncmat2cpp = NCrystal._cli_ncmat2cpp:main
+          - ncrystal_ncmat2endf = NCrystal._cli_ncmat2endf:main
+          - ncrystal_ncmat2hkl = NCrystal._cli_ncmat2hkl:main
+          - ncrystal_vdos2ncmat = NCrystal._cli_vdos2ncmat:main
+          - ncrystal_query = NCrystal._cli_query:main
+    requirements:
+      build:
+        # (when cross-compiling, e.g. osx-arm64 on osx-64, the python of the
+        # host environment can not run)
+        - if: build_platform != target_platform
+          then:
+            - python ${{ python_min }}.*
+            - cross-python_${{ target_platform }}
+      host:
+        - python ${{ python_min }}.*
+        - pip
+        - setuptools >=77.0
+      run:
+        - python >=${{ python_min }}
+        - numpy >=1.22
+    tests:
+      - script:
+          - pip check
+          - pip show ncrystal-python
+        requirements:
+          run:
+            - python ${{ python_min }}.*
+            - pip
+
+  - package:
+      name: ncrystal
+    build:
+      noarch: python
+      script: python -m pip install "./src/ncrystal_metapkg" -vv --no-deps --no-build-isolation
+    requirements:
+      build:
+        # (when cross-compiling, e.g. osx-arm64 on osx-64, the python of the
+        # host environment can not run)
+        - if: build_platform != target_platform
+          then:
+            - python ${{ python_min }}.*
+            - cross-python_${{ target_platform }}
+      host:
+        - python ${{ python_min }}.*
+        - pip
+        - setuptools >=77.0
+      run:
+        - python >=${{ python_min }}
+        # (version pins, see ncrystal-core above)
+        - ncrystal-core =${{ version }}
+        - ncrystal-python =${{ version }}
+    tests:
+      - python:
+          imports:
+            - NCrystal
+          python_version:
+            - ${{ python_min }}.*
+            - "*"
+      - script:
+          file: test_ncrystal
+        requirements:
+          build:
+            # (compilers here, so their activation sets CMAKE_ARGS etc. for
+            # building the example plugin)
+            - cmake >=3.25
+            - if: not win
+              then: make
+            - ${{ compiler('c') }}
+            - ${{ compiler('cxx') }}
+            - ${{ stdlib('c') }}
+          run:
+            - python ${{ python_min }}.*
+            - pip
+            - scikit-build-core >=0.11.1
+            - setuptools >=77.0
+        files:
+          source:
+            - src/examples/plugin/
+            - src/examples/plugin_dataonly/
+            - src/ncrystal_pypluginmgr/
+
+  - package:
+      name: ncrystal-verify
+    # Installation tests for users: runs NCrystal's tests on the installed
+    # NCrystal. Only depends on ncrystal itself, tests needing missing optional
+    # dependencies can be skipped with the -m flag (e.g. "ncrystal-verify -m
+    # all").
+    build:
+      noarch: python
+      script: python -m pip install "./src/ncrystal_verify" -vv --no-deps --no-build-isolation
+      python:
+        entry_points:
+          - ncrystal-verify = _ncrystal_verify._cli:main
+    requirements:
+      build:
+        # (when cross-compiling, e.g. osx-arm64 on osx-64, the python of the
+        # host environment can not run)
+        - if: build_platform != target_platform
+          then:
+            - python ${{ python_min }}.*
+            - cross-python_${{ target_platform }}
+        # Built with scikit-build-core, where CMake only runs a Python script
+        # collecting the tests (no compilers needed):
+        - cmake >=3.25
+        - if: not win
+          then: make
+      host:
+        - python ${{ python_min }}.*
+        - pip
+        - scikit-build-core >=0.11.1
+      run:
+        - python >=${{ python_min }}
+        # (version pin, see ncrystal-core above)
+        - ncrystal =${{ version }}
+    tests:
+      - script:
+          - pip check
+          - ncrystal-verify --help
+          - ncrystal-verify
+        requirements:
+          build:
+            # All optional dependencies, so all tests run (compilers here, so
+            # their activation sets CMAKE_ARGS etc.):
+            - cmake >=3.25
+            - if: not win
+              then: make
+            - ${{ compiler('c') }}
+            - ${{ compiler('cxx') }}
+            - ${{ stdlib('c') }}
+          run:
+            - python ${{ python_min }}.*
+            - pip
+            - ase >=3.25.0
+            - spglib >=2.3.1
+            - endf-parserpy >=0.19.0
+            - matplotlib-base >=3.7.0
+            - mpmath >=1.3.0
+
+  - package:
+      name: ncrystal-extra
+    # Extra dependencies, typically needed by a large amount of users.
+    build:
+      noarch: generic
+    requirements:
+      run:
+        # (version pin, see ncrystal-core above)
+        - ncrystal =${{ version }}
+        - spglib >=2.3.1
+        - matplotlib-base >=3.7.0
+    tests:
+      - script:
+          - pip check
+        requirements:
+          run:
+            - python ${{ python_min }}.*
+            - pip
+
+  - package:
+      name: ncrystal-all
+    # All extras, including those that might be big and used only by a few
+    # users.
+    build:
+      noarch: generic
+    requirements:
+      run:
+        - ncrystal-extra =${{ version }}
+        - ase >=3.25.0
+        - endf-parserpy >=0.19.0
+    tests:
+      - script:
+          - pip check
+        requirements:
+          run:
+            - python ${{ python_min }}.*
+            - pip
+
+about:
+  homepage: https://github.com/mctools/ncrystal
+  summary: Library for thermal neutron transport in crystals and other materials.
+  description: |
+    NCrystal is a library and toolkit for thermal neutron transport in crystals
+    and other materials. It can be used standalone or as a backend for other
+    Monte Carlo particle simulation frameworks.
+  license: Apache-2.0
+  license_file: src/LICENSE
+  documentation: https://github.com/mctools/ncrystal/wiki
+  repository: https://github.com/mctools/ncrystal
+
+extra:
+  # (conda-smithy otherwise names the feedstock after one of the outputs)
+  feedstock-name: ncrystal
+  recipe-maintainers:
+    - tkittel

@@ -12,11 +12,13 @@ set BLDDIR=%CD%\build_core
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 cmake ^
+    -G Ninja ^
     -B %BLDDIR% ^
     -S %CD%\src\ncrystal_core ^
     %CMAKE_ARGS% ^
-    -DCMAKE_INSTALL_PREFIX=%PREFIX% ^
+    -DCMAKE_INSTALL_PREFIX=%LIBRARY_PREFIX% ^
     -DCMAKE_INSTALL_LIBDIR=lib ^
+    -DCMAKE_BUILD_TYPE=Release ^
     -DNCRYSTAL_ENABLE_DATA=EMBED ^
     -DNCRYSTAL_NOTOUCH_CMAKE_BUILD_TYPE=ON ^
     -DNCRYSTAL_MODIFY_RPATH=OFF
