@@ -10,6 +10,10 @@ source:
   git_url: https://github.com/tkittel/ncrystal.git
   git_rev: tk_volatile
   folder: src
+  patches:
+    #Proposed NCrystal changes, one patch per commit (remove each when it is in
+    #the NCrystal source):
+    - 0001-ncrystal-verify-cmakecfg.patch
 
 build:
   noarch: python
