@@ -155,21 +155,14 @@ outputs:
       script: python -m pip install "./src/ncrystal_verify" -vv --no-deps --no-build-isolation
       entry_points:
         - ncrystal-verify = _ncrystal_verify._cli:main
-      #The CMake project only runs a Python script, the compilers are only
-      #needed since it does not declare "LANGUAGES NONE":
-      ignore_run_exports_from:
-        - {{ compiler('c') }}
-        - {{ compiler('cxx') }}
-        - {{ stdlib('c') }}
     requirements:
       build:
         - python  {{ python_min }}  # [build_platform != target_platform]
         - cross-python_{{ target_platform }}  # [build_platform != target_platform]
+        #Built with scikit-build-core, where CMake only runs a Python script
+        #collecting the tests (no compilers needed):
         - cmake >=3.25
         - make  # [not win]
-        - {{ compiler('c') }}
-        - {{ compiler('cxx') }}
-        - {{ stdlib('c') }}
       host:
         - python  {{ python_min }}
         - pip
