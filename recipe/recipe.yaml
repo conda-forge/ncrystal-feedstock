@@ -29,8 +29,9 @@ outputs:
     requirements:
       build:
         - cmake >=3.25
-        - if: not win
-          then: make
+        - if: win
+          then: ninja
+          else: make
         - ${{ compiler('cxx') }}
         - ${{ compiler('c') }}
         - ${{ stdlib('c') }}

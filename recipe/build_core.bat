@@ -12,6 +12,7 @@ set BLDDIR=%CD%\build_core
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 cmake ^
+    -G Ninja ^
     -B %BLDDIR% ^
     -S %CD%\src\ncrystal_core ^
     %CMAKE_ARGS% ^
