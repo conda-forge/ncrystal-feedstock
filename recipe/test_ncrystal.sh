@@ -23,6 +23,8 @@ test -f "$(ncrystal-config --show includedir)/NCrystal/ncapi.h"
 ${PYTHON} -c 'import NCrystal; NCrystal.test()'
 ${PYTHON} -m "NCrystal.test" cmdline
 nctool --help
+ncrystal_atomdb --help
+ncrystal_browse --help
 ncrystal_cif2ncmat --help
 ncrystal_endf2ncmat --help
 ncrystal_hfg2ncmat --help
@@ -30,23 +32,22 @@ ncrystal_mcstasunion --help
 ncrystal_ncmat2cpp --help
 ncrystal_ncmat2hkl --help
 ncrystal_vdos2ncmat --help
-ncrystal_verifyatompos --help
 nctool --test
 cmake --find-package -DNAME=NCrystal -DCOMPILER_ID=GNU -DLANGUAGE=CXX -DMODE=EXIST
 
-${PYTHON} -m pip install ncrystal-pypluginmgr -vv --no-deps --no-build-isolation
+${PYTHON} -m pip install ./src/ncrystal_pypluginmgr -vv --no-deps --no-build-isolation
 ${PYTHON} -m pip check
 
-${PYTHON} -m pip install "git+https://github.com/mctools/ncrystal@v${PKG_VERSION}#subdirectory=examples/plugin" -vv --no-deps --no-build-isolation
+${PYTHON} -m pip install ./src/examples/plugin -vv --no-deps --no-build-isolation
 ${PYTHON} -m pip check
 ncrystal-pluginmanager --test DummyPlugin
 nctool -d plugins::DummyPlugin/somefile.ncmat
 
-${PYTHON} -m pip install "git+https://github.com/mctools/ncrystal@v${PKG_VERSION}#subdirectory=examples/plugin_dataonly" -vv --no-deps --no-build-isolation
+${PYTHON} -m pip install ./src/examples/plugin_dataonly -vv --no-deps --no-build-isolation
 ${PYTHON} -m pip check
 ncrystal-pluginmanager --test DummyDataPlugin
 nctool -d plugins::DummyDataPlugin/dummy.ncmat
 
-${PYTHON} -m pip install "git+https://github.com/mctools/ncrystal@v${PKG_VERSION}#subdirectory=ncrystal_verify" -vv --no-deps --no-build-isolation
+${PYTHON} -m pip install ./src/ncrystal_verify -vv --no-deps --no-build-isolation
 ${PYTHON} -m pip check
 ncrystal-verify
