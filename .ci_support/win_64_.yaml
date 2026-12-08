@@ -12,12 +12,6 @@ cxx_compiler:
 - vs
 cxx_compiler_version:
 - '2022'
-pin_run_as_build:
-  python:
-    min_pin: x.x
-    max_pin: x.x
-python:
-- 3.14.* *_cp314
 python_min:
 - '3.11'
 target_platform:
